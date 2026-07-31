@@ -65,24 +65,31 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
           const expectedSignedNonce = hashNonce({ nonce });
           if (signedNonce !== expectedSignedNonce) {
-            console.error('[auth] Invalid signed nonce. Check HMAC_SECRET_KEY matches across server.');
+            console.error('[auth] Invalid signed nonce:', { received: signedNonce, expected: expectedSignedNonce });
             return null;
           }
 
           const finalPayload: MiniAppWalletAuthSuccessPayload = JSON.parse(finalPayloadJson);
 
-          console.log('[auth] verifying SIWE message...');
+          console.log('[auth] verifying SIWE message for address:', finalPayload.address);
           const result = await verifySiweMessage(finalPayload, nonce);
           if (!result.isValid || !result.siweMessageData.address) {
             console.error('[auth] SIWE verification failed:', result);
             return null;
           }
 
-          console.log('[auth] fetching user info from MiniKit...');
-          const userInfo = await MiniKit.getUserInfo(finalPayload.address);
           const walletAddress = result.siweMessageData.address;
 
-          console.log('[auth] provisioning user (same-app DB call)');
+          // Fetch user info from MiniKit, but do not let username lookup failures block authentication
+          let userInfo: { username?: string; profilePictureUrl?: string } | null = null;
+          try {
+            console.log('[auth] fetching user info from MiniKit for:', walletAddress);
+            userInfo = await MiniKit.getUserInfo(walletAddress);
+          } catch (e) {
+            console.warn('[auth] MiniKit.getUserInfo failed non-fatally:', e instanceof Error ? e.message : e);
+          }
+
+          console.log('[auth] provisioning user in database');
           const { userId, needsOnboarding } = await provisionUser({
             walletAddress,
             displayName: userInfo?.username ?? null,
@@ -97,7 +104,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             profilePictureUrl: userInfo?.profilePictureUrl ?? '',
           };
         } catch (err) {
-          // Surface the true cause (DB auth failure, bad HMAC key, SIWE error, etc.)
           console.error('[auth] authorize failed:', err instanceof Error ? `${err.name}: ${err.message}` : err);
           if (err instanceof Error && err.stack) console.error(err.stack);
           return null;

@@ -2,7 +2,7 @@ import { db } from './client';
 import { users, contacts, transactions, debts } from './schema';
 
 async function clearDatabase() {
-  console.log('--- Clearing Supabase Database ---');
+  console.log('--- Clearing Neon Database ---');
   
   try {
     // Delete in reverse order of foreign key dependencies
