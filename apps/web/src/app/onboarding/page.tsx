@@ -8,6 +8,7 @@ import {
   worldChainReceiptClient,
 } from "@/lib/minikit";
 import { buildVaultFundingBundle, RE7_USDC_VAULT_APR } from "@/lib/yield";
+import { sanitizeAmountInput } from "@/lib/amount";
 import { useUserOperationReceipt } from "@worldcoin/minikit-react";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -85,10 +86,7 @@ export default function Onboarding() {
     try {
       // The single signed action: bundled approve + deposit into the Genie vault.
       const { userOpHash } = await executeMiniKitTransactionBundle(
-        buildVaultFundingBundle(
-          walletAddress as `0x${string}`,
-          amount.toFixed(2),
-        ),
+        buildVaultFundingBundle(walletAddress as `0x${string}`, deposit),
       );
       const receipt = await poll(userOpHash);
       const finalHash = extractMiniKitTransactionHash(receipt) ?? userOpHash;
@@ -152,7 +150,7 @@ export default function Onboarding() {
       ? "Get Started"
       : step === 1
         ? "Next"
-        : `Deposit $${depositValid ? parseFloat(deposit).toFixed(0) : ""}`;
+        : `Deposit $${depositValid ? deposit : ""}`;
   const ctaAction = step === 2 ? handleDeposit : () => goTo(step + 1);
 
   return (
@@ -371,8 +369,7 @@ function StepDeposit({
   balance: number | null;
 }) {
   const handleInput = (raw: string) => {
-    const cleaned = raw.replace(/[^0-9.]/g, "");
-    onChange(cleaned);
+    onChange(sanitizeAmountInput(raw));
   };
 
   return (
@@ -411,7 +408,7 @@ function StepDeposit({
               $
             </span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               placeholder="0"
               value={deposit}

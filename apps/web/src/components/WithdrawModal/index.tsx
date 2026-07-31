@@ -1,6 +1,7 @@
 "use client";
 
 import { getPublicApiUrl } from "@/lib/backend-url";
+import { sanitizeAmountInput } from "@/lib/amount";
 import { useEffect, useMemo, useState } from "react";
 
 type WithdrawModalProps = {
@@ -155,11 +156,11 @@ export function WithdrawModal({
           <div className="bg-background flex items-center px-4 py-3">
             <span className="text-white/30 font-bold mr-1 select-none">$</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               value={amount}
               onChange={(e) => {
-                setAmount(e.target.value);
+                setAmount(sanitizeAmountInput(e.target.value));
                 setIsMax(false);
                 if (status !== "idle") setStatus("idle");
                 if (error) setError("");

@@ -7,6 +7,7 @@ import {
   worldChainReceiptClient,
 } from "@/lib/minikit";
 import { buildVaultFundingBundle, RE7_USDC_VAULT_APR } from "@/lib/yield";
+import { sanitizeAmountInput } from "@/lib/amount";
 import { useUserOperationReceipt } from "@worldcoin/minikit-react";
 import { useEffect, useMemo, useState } from "react";
 
@@ -74,10 +75,7 @@ export function DepositModal({
 
     try {
       const { userOpHash } = await executeMiniKitTransactionBundle(
-        buildVaultFundingBundle(
-          walletAddress as `0x${string}`,
-          parsedAmount.toFixed(2),
-        ),
+        buildVaultFundingBundle(walletAddress as `0x${string}`, amount),
       );
 
       const receipt = await poll(userOpHash);
@@ -187,11 +185,11 @@ export function DepositModal({
           <div className="bg-background flex items-center px-4 py-3">
             <span className="text-white/30 font-bold mr-1 select-none">$</span>
             <input
-              type="number"
+              type="text"
               inputMode="decimal"
               value={amount}
               onChange={(e) => {
-                setAmount(e.target.value);
+                setAmount(sanitizeAmountInput(e.target.value));
                 if (status !== "idle") setStatus("idle");
                 if (error) setError("");
               }}

@@ -1,6 +1,7 @@
 import type { MiniKitTransactionBundle } from '@/lib/minikit';
 import { GenieVaultAbi } from '@/lib/genie-vault-abi';
-import { encodeFunctionData, parseUnits } from 'viem';
+import { usdcToUnits } from '@/lib/amount';
+import { encodeFunctionData } from 'viem';
 
 export const WORLD_CHAIN_ID = 480;
 export const WORLD_USDC_ADDRESS = '0x79A02482A880bCE3F13e09Da970dC34db4CD24d1' as const;
@@ -52,7 +53,10 @@ export function buildVaultFundingBundle(
   // walletAddress is accepted for signature symmetry; deposit credits msg.sender on-chain.
   void walletAddress;
 
-  const amountRaw = parseUnits(Number(amountUsd).toFixed(2), 6);
+  const amountRaw = usdcToUnits(amountUsd);
+  if (amountRaw <= 0n) {
+    throw new Error('Deposit amount must be greater than 0');
+  }
   const approveData = encodeFunctionData({
     abi: erc20ApproveAbi,
     functionName: 'approve',
