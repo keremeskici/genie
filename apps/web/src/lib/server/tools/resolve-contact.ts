@@ -4,6 +4,14 @@ import { db, contacts, eq } from '@genie/db';
 import { WORLD_USERNAME_API_URL } from '../config/env';
 
 /**
+ * Known contact aliases resolved before any external lookup (demo seed).
+ * Keys are lowercased names; values are checksummed wallet addresses.
+ */
+const KNOWN_ALIASES: Record<string, `0x${string}`> = {
+  kerem: '0x9E02783Ad42C5A94a0De60394f2996E44458B782',
+};
+
+/**
  * Resolves a World username to a wallet address via the World Username API.
  * Returns null if not found or on any error.
  */
@@ -38,6 +46,12 @@ export function createResolveContactTool(userId: string) {
       // Path 1: Raw wallet address (D-07 priority 1)
       if (recipient.startsWith('0x') && recipient.length === 42) {
         return { resolved: true, address: recipient, source: 'direct' };
+      }
+
+      // Path 1.5: Known alias — deterministic seed, wins over external lookups.
+      const alias = KNOWN_ALIASES[recipient.trim().toLowerCase()];
+      if (alias) {
+        return { resolved: true, address: alias, source: 'alias', name: recipient.trim() };
       }
 
       // Path 2: World username lookup (D-07 priority 2)
